@@ -7,15 +7,16 @@
 <style>
   :root{
     --cream:#f5f4ee; --ink:#1a1a1a; --muted:#6b6a64; --line:rgba(0,0,0,.12);
-    --c1:#10b981; --c2:#4f7fc4; --c3:#e0577f; --c4:#f59f3f; --c5:#5bbcc4; --c6:#7c5e94; --c7:#c9bd7a; --c8:#9aa0a6;
   }
   *{box-sizing:border-box;}
   body{margin:0;background:#eceae2;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;}
   .wrap{max-width:480px;margin:0 auto;padding:20px 16px 40px;}
-  .hero{background:linear-gradient(135deg,#ed93b1,#378add);border-radius:18px;padding:22px 20px;color:#fff;margin-bottom:18px;}
+  .hero{background:linear-gradient(135deg,#ed93b1,#378add);border-radius:18px;padding:22px 20px;color:#fff;margin-bottom:14px;}
   .hero h1{margin:0 0 4px;font-size:22px;font-weight:700;}
   .hero p{margin:0;font-size:13px;opacity:.95;}
   .pill{display:inline-block;background:rgba(255,255,255,.22);font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;margin-bottom:10px;letter-spacing:.04em;}
+  .toggle{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;border:.5px solid var(--line);border-radius:12px;padding:11px;font-size:13px;font-weight:600;color:#0c447c;cursor:pointer;margin-bottom:16px;font-family:inherit;}
+  .toggle:active{transform:scale(.99);}
   .takes{background:#fff;border:.5px solid var(--line);border-radius:14px;padding:16px 16px 6px;margin-bottom:18px;}
   .takes h2{margin:0 0 12px;font-size:15px;}
   .take{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:.5px solid var(--line);}
@@ -26,11 +27,17 @@
   .take small{color:var(--muted);}
   .card{background:#fff;border:.5px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;}
   .qnum{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.05em;}
-  .card h3{margin:2px 0 14px;font-size:15.5px;font-weight:600;line-height:1.35;}
-  .row{display:flex;align-items:center;gap:10px;margin-bottom:9px;}
+  .card h3{margin:2px 0 3px;font-size:15.5px;font-weight:600;line-height:1.35;}
+  .hint{font-size:11px;color:var(--muted);margin:0 0 13px;}
+  .barwrap{margin-bottom:9px;}
+  .row{display:flex;align-items:center;gap:10px;cursor:pointer;border-radius:6px;}
+  .row:active{opacity:.85;}
   .name{width:74px;flex-shrink:0;font-size:12.5px;color:#333;text-align:right;font-weight:500;}
   .track{flex:1;background:var(--cream);border-radius:6px;height:22px;position:relative;overflow:hidden;}
-  .fill{height:100%;border-radius:6px;display:flex;align-items:center;justify-content:flex-end;padding-right:7px;color:#fff;font-size:11px;font-weight:700;min-width:24px;transition:width .6s ease;}
+  .fill{height:100%;border-radius:6px;display:flex;align-items:center;justify-content:flex-end;padding-right:7px;color:#fff;font-size:11px;font-weight:700;min-width:24px;}
+  .voters{font-size:11.5px;color:var(--muted);line-height:1.5;padding:5px 0 3px 84px;display:none;}
+  .voters.open{display:block;}
+  .voters span{color:#333;}
   .foot{text-align:center;color:var(--muted);font-size:12px;line-height:1.5;margin-top:6px;}
   .foot b{color:#333;}
 </style>
@@ -43,6 +50,8 @@
     <p>The group chat has spoken. Here's how Week 1 shook out — before Sean got dumped and the bombshells crashed in. 👀</p>
   </div>
 
+  <button class="toggle" id="toggleAll">👀 Show who voted</button>
+
   <div class="takes">
     <h2>The Takes 🍹</h2>
     <div class="take"><span class="emo">😈</span><p><b>Kenzie is pulling a Huda.</b> Half of you (50%) called it — runaway pick of the whole survey. <small>And now Caleb's "her type" while she's with Corbin… so.</small></p></div>
@@ -54,34 +63,79 @@
 
   <div id="charts"></div>
 
-  <p class="foot"><b>10 friends voted in Week 1.</b><br>Made with 🌴 by the F45 Villa league</p>
+  <p class="foot"><b>10 friends voted in Week 1.</b><br>Tap any bar to see who picked them · Made with 🌴 by the F45 Villa league</p>
 </div>
 
 <script>
 const PAL = ['#10b981','#4f7fc4','#e0577f','#f59f3f','#5bbcc4','#7c5e94','#c9bd7a','#9aa0a6'];
+// Each option: [name, percent, [voters...]]
 const QUESTIONS = [
-  { num:'Q2', title:'First impression — favorite Islander? 😍',
-    data:[['Beatriz',30],['Sincere',30],['Aniya',20],['Melanie',20]] },
-  { num:'Q3', title:'First ick of the season? 🚩',
-    data:[['KC',30],['Bryce',20],['Kenzie',20],['Gabriel',10],['Sean',10],['Trinity',10]] },
-  { num:'Q4', title:'Who would YOU couple up with? 💘',
-    data:[['Gabriel',30],['Sean',30],['Sincere',30],['Aniya',10]] },
-  { num:'Q5', title:"Who's gonna pull a Huda? 😈",
-    data:[['Kenzie',50],['Beatriz',30],['KC',10],['Melanie',10]] },
-  { num:'Q6', title:'Season winner prediction 🏆',
-    data:[['Aniya',30],['Beatriz',20],['Sincere',20],['Kenzie',10],['Melanie',10],['Sean',10]] },
+  { num:'Q2', title:'First impression — favorite Islander? 😍', data:[
+    ['Beatriz',30,['Brian','Arely','Jazmin']],
+    ['Sincere',30,['Molly','Janae','Mychael']],
+    ['Aniya',20,['Jordan','Emily']],
+    ['Melanie',20,['Karen','Justine']],
+  ]},
+  { num:'Q3', title:'First ick of the season? 🚩', data:[
+    ['KC',30,['Brian','Janae','Justine']],
+    ['Bryce',20,['Jordan','Emily']],
+    ['Kenzie',20,['Molly','Mychael']],
+    ['Gabriel',10,['Jazmin']],
+    ['Sean',10,['Karen']],
+    ['Trinity',10,['Arely']],
+  ]},
+  { num:'Q4', title:'Who would YOU couple up with? 💘', data:[
+    ['Gabriel',30,['Karen','Janae','Justine']],
+    ['Sean',30,['Jordan','Emily','Arely']],
+    ['Sincere',30,['Molly','Jazmin','Mychael']],
+    ['Aniya',10,['Brian']],
+  ]},
+  { num:'Q5', title:"Who's gonna pull a Huda? 😈", data:[
+    ['Kenzie',50,['Karen','Janae','Jazmin','Mychael','Justine']],
+    ['Beatriz',30,['Jordan','Emily','Molly']],
+    ['KC',10,['Brian']],
+    ['Melanie',10,['Arely']],
+  ]},
+  { num:'Q6', title:'Season winner prediction 🏆', data:[
+    ['Aniya',30,['Karen','Jordan','Arely']],
+    ['Beatriz',20,['Brian','Jazmin']],
+    ['Sincere',20,['Molly','Mychael']],
+    ['Kenzie',10,['Emily']],
+    ['Melanie',10,['Janae']],
+    ['Sean',10,['Justine']],
+  ]},
 ];
-const maxPct = 50; // tallest bar in the set, for consistent scale
+const maxPct = 50;
 const root = document.getElementById('charts');
 QUESTIONS.forEach(q=>{
   const rows = q.data.map((d,i)=>{
-    const [name,pct]=d;
+    const [name,pct,voters]=d;
     const w = Math.max((pct/maxPct)*100, 6);
-    return `<div class="row"><span class="name">${name}</span>
-      <div class="track"><div class="fill" style="width:${w}%;background:${PAL[i%PAL.length]}">${pct}%</div></div></div>`;
+    return `<div class="barwrap">
+        <div class="row" role="button" tabindex="0">
+          <span class="name">${name}</span>
+          <div class="track"><div class="fill" style="width:${w}%;background:${PAL[i%PAL.length]}">${pct}%</div></div>
+        </div>
+        <div class="voters">🌴 <span>${voters.join(', ')}</span></div>
+      </div>`;
   }).join('');
   root.insertAdjacentHTML('beforeend',
-    `<div class="card"><span class="qnum">${q.num} · 10 responses</span><h3>${q.title}</h3>${rows}</div>`);
+    `<div class="card"><span class="qnum">${q.num} · 10 responses</span><h3>${q.title}</h3>
+     <p class="hint">Tap a bar to see who picked them</p>${rows}</div>`);
+});
+
+// Tap a bar to toggle just its voters
+root.addEventListener('click', e=>{
+  const row=e.target.closest('.row'); if(!row) return;
+  row.parentElement.querySelector('.voters').classList.toggle('open');
+});
+
+// Top toggle: expand / collapse all at once (screenshot-friendly)
+let allOpen=false;
+document.getElementById('toggleAll').addEventListener('click', e=>{
+  allOpen=!allOpen;
+  document.querySelectorAll('.voters').forEach(v=>v.classList.toggle('open',allOpen));
+  e.currentTarget.textContent = allOpen ? '🙈 Hide who voted' : '👀 Show who voted';
 });
 </script>
 </body>
